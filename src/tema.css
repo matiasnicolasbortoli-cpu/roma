@@ -1,0 +1,58 @@
+/* ============================================================
+   TODO EL DISEÑO SE CAMBIA AQUÍ: colores, letra, formas y ritmo.
+   El resto de la app solo usa estas variables.
+   ============================================================ */
+:root {
+  /* Letra */
+  --letra: 'Roboto Variable', system-ui, sans-serif;
+  --letra-titulo: 'Poppins', var(--letra);
+
+  /* Color */
+  --acento: #0a78b8;          /* gráficas, marcas y enlaces */
+  --acento-texto: #07629a;
+  --cielo: #0a84c6;           /* degradado de portada: de aquí... */
+  --noche: #02205c;           /* ...hasta aquí */
+  --boton: #1b1b1d;           /* botón principal y pestaña elegida */
+  --sobre-boton: #ffffff;
+  --sobre-acento: #ffffff;
+  --fondo: #ffffff;
+  --tarjeta: #ffffff;
+  --hueco: #f3f5f8;           /* zonas suaves y casillas vacías */
+  --linea: #e6e9ee;
+  --borde: #c9ced6;           /* contorno de campos */
+  --tinta: #1b1b1d;
+  --tinta-2: #646a73;
+  --bien: #17784a;
+  --justo: #8f5b00;
+  --mal: #b3261e;
+
+  /* Formas */
+  --radio: 26px;
+  --radio-s: 16px;
+  --radio-boton: 18px;
+  --margen: 22px;
+  --sombra: 0 10px 28px -12px rgb(16 42 82 / .28);
+
+  /* Movimiento */
+  --rapido: 160ms;
+  --medio: 320ms;
+  --curva: cubic-bezier(.2, .8, .2, 1);
+}
+[data-tema='oscuro'] {
+  --acento: #3fa4dd;
+  --acento-texto: #7cc4ee;
+  --boton: #f2f5f9;
+  --sobre-boton: #10141b;
+  --sobre-acento: #06131f;
+  --fondo: #0d1118;
+  --tarjeta: #161c26;
+  --hueco: #1d2531;
+  --linea: #293241;
+  --borde: #4a5567;
+  --tinta: #f1f4f8;
+  --tinta-2: #a4aebc;
+  --bien: #67c896;
+  --justo: #e2ab4a;
+  --mal: #f2867d;
+  --sombra: none;
+}
