@@ -9,6 +9,10 @@ const recoger = (x, k) => {
   else if (x && typeof x === 'object') for (const [c, v] of Object.entries(x)) recoger(v, c)
 }
 recoger(JSON.parse(readFileSync('privado/plan-inicial.json', 'utf8')))
+// Las acciones de ejemplo del test son públicas y genéricas: si una frase del plan coincide, se enseña, pero no cuenta como fallo.
+const ejemplos = readFileSync('src/acciones.ts', 'utf8'), comunes = [...textos].filter(t => ejemplos.includes(t))
+comunes.forEach(t => textos.delete(t))
+if (comunes.length) console.log('Coinciden con ejemplos genéricos del test, revísalas:', comunes.join(' | '))
 const andar = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? andar(p) : [p] })
 const git = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean)
 let malos = 0

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ir, useDatos, type Datos } from '../datos'
 import { poner, uid, type Accion, type Area, type Dato } from '../db'
 import { dif, fCorta, fLarga, fMedia, lunes, mayus, relativa, sumar } from '../fechas'
-import { avance, cuenta, cumplimiento, empieza, estadoVisible, media, num } from '../logica'
+import { avance, cuenta, cumplimiento, empieza, estadoVisible, media, num, verValor } from '../logica'
 import { alternarUnaVez, anotar, guardar, reordenar } from '../mutaciones'
 import { aviso, Barra, BIcono, Boton, Cabecera, Campo, cx, Hoja, Segmentos, Vacio } from '../ui/base'
 import { Editor, ListaEditable, type Edicion } from '../ui/Editor'
@@ -104,7 +104,7 @@ function Ficha({ id }: { id: string }) {
         {a.estado !== 'archivada' && <Boton onClick={() => estado('archivada')}>Archivar</Boton>}</div></section>
     {!a.privado && <section className="tarjeta"><h2>Qué empuja</h2><ol className="cadena">
       {hito && <li><b>{hito.texto}</b><small>Próximo hito, {fCorta(hito.fecha)}</small></li>}
-      {metricas.map(m => <li key={m.id}><b>{m.nombre}{m.meta != null ? `: ${num(m.meta)} ${m.unidad}` : ''}</b><small>Métrica del área</small></li>)}
+      {metricas.map(m => <li key={m.id}><b>{m.nombre}{m.meta != null ? `: ${verValor(m, m.meta)} ${m.unidad}` : ''}</b><small>Métrica del área</small></li>)}
       <li><b>{d.aj.meta?.texto}</b><small>Meta central</small></li></ol></section>}
     <section className="tarjeta"><h2>Historial</h2>{!marcas.length && !cambios.length && <p className="suave">Aquí verás cada vez que la hagas y cada cambio.</p>}
       <ul className="lista">{marcas.slice(0, 30).map(m => <li key={m.id} className="simple"><span>{mayus(fLarga(m.fecha))}</span><small>{{ hecho: 'Hecho', minimo: 'Mínima', no: 'Hoy no' }[m.valor]}{m.auto ? ', por un registro' : ''}</small></li>)}
@@ -175,7 +175,7 @@ function Base() {
     {g('ingreso').length > 0 && <section className="tarjeta"><h2>Queda al mes</h2><p className="grande">{num(min)}{max !== min ? ` a ${num(max)}` : ''} €</p>{faltan && <p className="suave">Es más de lo real: hay gastos sin rellenar.</p>}</section>}
     <ListaEditable titulo="Ahorro al mes" tabla="datos" xs={g('ahorro')} nueva={{ grupo: 'ahorro' } as any} pinta={x => fila(x, euros(x))} />
     <section className="tarjeta"><div className="titulo-fila"><h2>{d.aj.salida?.titulo ?? 'Mi gran condición'}</h2><BIcono n="editar" nombre="Editar condición" onClick={() => setSal(true)} /></div><p>{d.aj.salida?.texto ?? 'Escribe la condición que se tiene que cumplir.'}</p>{d.aj.salida?.nota && <p className="suave">{d.aj.salida.nota}</p>}</section>
-    <ListaEditable titulo="Métricas" tabla="metricas" xs={d.metricas} nueva={{ fuente: 'manual' }} pinta={m => fila({ nombre: m.nombre } as Dato, m.meta == null ? 'Sin meta' : `${num(m.meta)} ${m.unidad}`)} />
+    <ListaEditable titulo="Métricas" tabla="metricas" xs={d.metricas} nueva={{ fuente: 'manual' }} pinta={m => fila({ nombre: m.nombre } as Dato, m.meta == null ? 'Sin meta' : `${verValor(m, m.meta)} ${m.unidad}`)} />
     <ListaEditable titulo="En pausa" tabla="datos" xs={g('pausa')} nueva={{ grupo: 'pausa' } as any} pinta={x => <span>{x.nombre}</span>} />
     <ListaEditable titulo="Otros datos" tabla="datos" xs={g('dato')} nueva={{ grupo: 'dato' } as any} pinta={x => fila(x, x.valor || 'Falta')} />
     {sal && <EditarSalida cerrar={() => setSal(false)} />}</>

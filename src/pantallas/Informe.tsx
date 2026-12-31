@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { ir, useDatos, type Datos } from '../datos'
-import { db, poner, uid, type Area, type Metrica, type Revision } from '../db'
+import { db, poner, uid, type Accion, type Area, type Metrica, type Revision } from '../db'
 import { deIso, dif, fCorta, fMes, finDeMes, lunes, mayus, mes, rango, relativa, sumar, sumarMeses } from '../fechas'
-import { conUnidad, cumplimiento, dineroDe, enJuego, enRango, estadoArea, estadoVisible, horasDe, num, progresoMetrica, serieArea, serieMetrica, valorMetrica, type Marcha } from '../logica'
-import { marcar } from '../mutaciones'
+import { conUnidad, cumplimiento, dineroDe, enJuego, enRango, estadoArea, estadoVisible, horasDe, num, progresoMetrica, serieArea, serieMetrica, valorMetrica, verValor, type Marcha } from '../logica'
+import { guardar, marcar } from '../mutaciones'
+import { ACCIONES } from '../acciones'
+import { aAccion, areaBase, nivelDe, PRE } from '../test'
 import { aviso, Barra, BIcono, Boton, Cabecera, Campo, Cifra, cx, Segmentos, Vacio } from '../ui/base'
 import { Icono } from '../ui/Icono'
 import { Barras, Linea } from '../ui/graficas'
@@ -76,13 +78,13 @@ function Calendario({ m }: { m: string }) {
 }
 
 const principal = (d: Datos, a: Area) => d.metricas.filter(m => m.areaId === a.id && m.estado !== 'archivada' && m.estado !== 'pausada')
-const valorTxt = (m: Metrica, v: number | null) => v == null ? 'Sin datos' : conUnidad(v, m.unidad)
+const valorTxt = (m: Metrica, v: number | null) => v == null ? 'Sin datos' : m.escala ? verValor(m, v) : conUnidad(v, m.unidad)
 /** Ocho semanas de un vistazo. El detalle está dentro del área. */
 const Mini = ({ v }: { v: number[] }) => { const m = Math.max(...v); return m ? <span className="mini" aria-hidden>{v.map((x, i) => <i key={i} style={{ height: `${Math.max(6, x / m * 100)}%` }} className={x ? 'si' : ''} />)}</span> : null }
 function TarjetaArea({ a }: { a: Area }) {
   const d = useDatos(), e = estadoArea(a, d.acciones, d.ctx, d.dia), ms = principal(d, a).slice(0, 2), hechas = d.acciones.filter(x => x.areaId === a.id && x.estado === 'conseguida').length
   return <a className="tarjeta area" href={'#/informe/area/' + a.id}><div className="titulo-fila"><h3>{a.nombre}</h3><Sello m={e.marcha} /></div>
-    <div className="cifras">{e.pct != null && <Cifra t="Cumplido, 14 días" n={Math.round(e.pct * 100)} u="%" />}{ms.map(m => { const v = valorMetrica(m, d.registros, d.dia); return <Cifra key={m.id} t={m.nombre} n={v == null ? '–' : num(v)} u={m.meta != null ? `de ${num(m.meta)} ${m.unidad}` : m.unidad} /> })}
+    <div className="cifras">{e.pct != null && <Cifra t="Cumplido, 14 días" n={Math.round(e.pct * 100)} u="%" />}{ms.map(m => { const v = valorMetrica(m, d.registros, d.dia); return <Cifra key={m.id} t={m.nombre} n={v == null ? '–' : verValor(m, v)} u={m.meta != null ? `de ${verValor(m, m.meta)} ${m.unidad}` : m.unidad} /> })}
       {!ms.length && <Cifra t="Conseguidas" n={hechas} u={`de ${d.acciones.filter(x => x.areaId === a.id && x.estado !== 'archivada').length}`} />}
       <Mini v={serieArea(new Set(d.acciones.filter(x => x.areaId === a.id).map(x => x.id)), d.marcas, d.dia).map(s => s.v)} /></div></a>
 }
@@ -102,7 +104,7 @@ function InformeArea({ id }: { id: string }) {
     <section className="tarjeta resumen"><Sello m={e.marcha} /><p className="titular">{a.objetivo}</p>
       <p>{e.marcha === 'sin datos' ? 'Todavía no hay registros suficientes para decir cómo vas.' : e.marcha === 'sin empezar' ? 'Esta área todavía no tiene nada activo.' : e.pct != null ? `En los últimos 14 días has cumplido el ${Math.round(e.pct * 100)} % de los hábitos previstos.` : 'Hay avances, pero ningún hábito activo que medir.'}{(act || ant) ? ` Esta semana, ${frase(act, 'vez', 'veces')}; la anterior, ${num(ant)}.` : ''}</p></section>
     {principal(d, a).map(m => { const v = valorMetrica(m, d.registros, d.dia), s = serieMetrica(m, d.registros, d.dia), p = progresoMetrica(m, v)
-      return <section className="tarjeta" key={m.id}>{s.length > 1 ? <Linea titulo={m.nombre} unidad={m.unidad} datos={s} meta={m.meta} /> : <div className="cifras"><Cifra t={m.nombre} n={v == null ? 'Sin datos' : num(v)} u={v == null ? '' : m.unidad} />{m.meta != null && <Cifra t="Meta" n={num(m.meta)} u={m.unidad} />}</div>}
+      return <section className="tarjeta" key={m.id}>{s.length > 1 && !m.escala ? <Linea titulo={m.nombre} unidad={m.unidad} datos={s} meta={m.meta} /> : <div className="cifras"><Cifra t={m.nombre} n={v == null ? 'Sin datos' : verValor(m, v)} u={v == null ? '' : m.unidad} />{m.meta != null && <Cifra t="Meta" n={verValor(m, m.meta)} u={m.unidad} />}</div>}
         {p != null && <Barra v={p} t={`${Math.round(p * 100)} % de la meta`} />}<p className="suave">{m.inicio != null ? `Partías de ${valorTxt(m, m.inicio)}.` : ''}{m.meta != null && s.length > 1 ? ` Meta: ${valorTxt(m, m.meta)}.` : ''}</p></section> })}
     {haySerie && <section className="tarjeta"><Barras titulo="Veces cumplidas" unidad="veces" datos={serie} /></section>}
     <section className="tarjeta"><h2>Conseguido</h2>{!hechas.length && !hh.length && !veces ? <p className="suave">Aún nada marcado.</p> : <>{veces > 0 && <p>{frase(veces, 'vez', 'veces')} cumplida{veces === 1 ? '' : 's'} en total.</p>}<ul className="lista">{[...hechas, ...hh].map(x => <li key={x.id} className="simple"><span>{x.texto}</span><Icono n="ok" t={18} /></li>)}</ul></>}</section>
@@ -112,12 +114,13 @@ function InformeArea({ id }: { id: string }) {
 }
 
 const NOMBRE_NOTA: Record<string, string> = { fisico: 'Físico', salud_mental: 'Salud mental' }
-const legible = (k: string) => NOMBRE_NOTA[k] ?? mayus(k.replaceAll('_', ' '))
+/** Las notas del test van por área; las de un plan importado, por su nombre. */
+const legible = (k: string, areas: Area[]) => (k.startsWith(PRE) && (areas.find(a => a.id === k)?.nombre ?? areaBase(k.slice(PRE.length))?.nombre)) || NOMBRE_NOTA[k] || mayus(k.replaceAll('_', ' '))
 function Notas() {
   const d = useDatos(), ini = d.notas.find(n => n.inicial) ?? d.notas[0], ult = d.notas.filter(n => n !== ini).at(-1)
   if (!ini) return <section className="tarjeta"><h2>Mis notas del 1 al 10</h2><p className="suave">Puntúate en el ajuste mensual y aquí verás cómo cambia cada área.</p></section>
   return <section className="tarjeta"><h2>Mis notas del 1 al 10</h2><p className="suave">{ult ? `Partida y ${fMes(ult.fecha)}.` : 'Tu punto de partida. Puntúate cada mes en el ajuste mensual.'}</p>
-    <ul className="notas">{Object.entries((ult ?? ini).valores).map(([k, v]) => { const p = ini.valores[k]; return <li key={k}><span>{legible(k)}</span><div className="barra"><i style={{ width: v * 10 + '%' }} />{ult && p != null && <em style={{ left: p * 10 + '%' }} />}</div><b>{v}{ult && p != null && v !== p && <small> {v > p ? '+' : '−'}{Math.abs(v - p)}</small>}</b></li> })}</ul>{ult && <p className="suave">La marca vertical es tu nota de partida.</p>}</section>
+    <ul className="notas">{Object.entries((ult ?? ini).valores).map(([k, v]) => { const p = ini.valores[k]; return <li key={k}><span>{legible(k, d.areas)}</span><div className="barra"><i style={{ width: v * 10 + '%' }} />{ult && p != null && <em style={{ left: p * 10 + '%' }} />}</div><b>{v}{ult && p != null && v !== p && <small> {v > p ? '+' : '−'}{Math.abs(v - p)}</small>}</b></li> })}</ul>{ult && <p className="suave">La marca vertical es tu nota de partida.</p>}</section>
 }
 
 /** De lunes a miércoles aún se puede revisar la semana anterior si quedó pendiente. */
@@ -154,13 +157,31 @@ function AjusteMensual() {
   const d = useDatos(), per = mes(d.dia), previa = d.revisiones.find(r => r.tipo === 'mensual' && r.periodo === per), nota = d.notas.find(n => n.id === 'mes-' + per), base = d.notas.at(-1)?.valores ?? {}
   const [v, set] = useState<Partial<Revision>>(previa ?? {}), [n, setN] = useState<Record<string, number>>(nota?.valores ?? base), [nueva, setNueva] = useState('')
   return <><Cabecera titulo="Ajuste mensual" atras="informe" />
-    <section className="tarjeta formulario"><h2>¿Qué nota te pones hoy?</h2>{Object.entries(n).map(([k, x]) => <label key={k} className="nota-rango"><span>{legible(k)}</span><input type="range" min="1" max="10" value={x} onChange={e => setN({ ...n, [k]: Number(e.target.value) })} /><b>{x}</b></label>)}
+    <section className="tarjeta formulario"><h2>¿Qué nota te pones hoy?</h2>{Object.entries(n).map(([k, x]) => <label key={k} className="nota-rango"><span>{legible(k, d.areas)}</span><input type="range" min="1" max="10" value={x} onChange={e => setN({ ...n, [k]: Number(e.target.value) })} /><b>{x}</b></label>)}
       <form className="anadir" onSubmit={e => { e.preventDefault(); if (nueva.trim()) { setN({ ...n, [nueva.trim()]: 5 }); setNueva('') } }}><input value={nueva} onChange={e => setNueva(e.target.value)} placeholder="Añadir otro aspecto" aria-label="Otro aspecto" /><BIcono n="mas" nombre="Añadir aspecto" type="submit" /></form></section>
+    {d.aj.test && <Ofertas notas={n} />}
     <section className="tarjeta formulario"><div className="campo"><span>¿El plan sigue siendo realista?</span><Segmentos nombre="Realista" valor={v.realista} opciones={[['si', 'Sí'], ['casi', 'Con cambios'], ['no', 'No']]} poner={x => set({ ...v, realista: x })} /></div>
       {(v.realista === 'casi' || v.realista === 'no') && <p>Baja una meta, mueve una fecha o pausa acciones. No es rendirse: es dejar un plan que puedas cumplir. <a href="#/plan">Abrir el plan</a></p>}
       <Campo t="Qué voy a cambiar"><textarea rows={3} value={v.cambio ?? ''} onChange={e => set({ ...v, cambio: e.target.value })} /></Campo></section>
     <div className="margen"><Boton v="fuerte" disabled={!v.realista} onClick={async () => { await db.revisiones.put({ ...v, id: previa?.id ?? uid(), tipo: 'mensual', periodo: per, fecha: d.dia }); if (Object.keys(n).length) await db.notas.put({ id: 'mes-' + per, fecha: d.dia, valores: n }); await poner('avisoHabitos', null); aviso('Mes ajustado'); ir('informe') }}>{v.realista ? 'Guardar ajuste' : 'Falta: si es realista'}</Boton></div>
     <Anteriores tipo="mensual" /></>
+}
+/** Con el plan del test: qué acción activar ahora en cada área, y qué cambiar si suele aburrirse. */
+function Ofertas({ notas }: { notas: Record<string, number> }) {
+  const d = useDatos(), [hechas, setHechas] = useState<string[]>([])
+  const todas = d.areas.filter(a => a.estado === 'pendiente' && a.id.startsWith(PRE)).flatMap(a => {
+    const suyas = d.acciones.filter(x => x.areaId === a.id), pausada = suyas.find(x => x.estado === 'pausada')
+    if (pausada) return [{ a, x: pausada as Partial<Accion> & { texto: string }, nueva: false }]
+    const n = nivelDe(notas[a.id] ?? 5), lib = ACCIONES[a.id.slice(PRE.length)]?.[n] ?? [], i = lib.findIndex((_, i) => !suyas.some(x => x.id === `${a.id}-${n}${i}`))
+    return i < 0 || suyas.filter(x => x.estado !== 'archivada').length >= 8 ? [] : [{ a, x: { id: `${a.id}-${n}${i}`, areaId: a.id, ...aAccion(lib[i]) }, nueva: true }]
+  }).filter(o => !hechas.includes(o.a.id))
+  if (!todas.length) return null
+  const activos = (id: string) => d.acciones.filter(x => x.areaId === id && x.tipo === 'habito' && enJuego(x, d.fases, d.dia))
+  const conCambio = todas.filter(o => o.x.tipo === 'habito' && activos(o.a.id).length), cambio = d.aj.test.abandono?.includes('aburrirme') && conCambio.length ? conCambio[Number(d.dia.slice(5, 7)) % conCambio.length] : undefined, vieja = cambio && activos(cambio.a.id)[0]
+  const activar = async (o: typeof todas[0]) => { await guardar('acciones', { ...(o.nueva ? o.x : { id: o.x.id }), estado: 'pendiente', ...(o.x.tipo === 'tarea' ? { fecha: sumar(d.dia, 7) } : {}) }, 'Ajuste mensual'); setHechas([...hechas, o.a.id]) }
+  return <section className="tarjeta"><h2>¿Añadimos algo este mes?</h2><p className="suave">Solo si lo de ahora te sale casi solo. Una o dos cosas bastan.</p>
+    {cambio && vieja && <div className="apunte"><p>Para no aburrirte en {cambio.a.nombre}, puedes cambiar «{vieja.texto}» por «{cambio.x.texto}».</p><Boton onClick={async () => { await activar(cambio); await guardar('acciones', { id: vieja.id, estado: 'pausada', orden: 1000 + d.acciones.length }, 'Ajuste mensual'); aviso('Cambiada') }}>Cambiar</Boton></div>}
+    <ul className="lista">{todas.map(o => <li key={o.a.id} className="simple"><span>{o.x.texto}<small className="en-linea">{o.a.nombre}{o.x.frecuencia ? ` · ${o.x.frecuencia}` : ''}</small></span><Boton aria-label={`Activar: ${o.x.texto}`} onClick={async () => { await activar(o); aviso('Activada') }}>Activar</Boton></li>)}</ul></section>
 }
 function Anteriores({ tipo }: { tipo: Revision['tipo'] }) {
   const d = useDatos(), xs = d.revisiones.filter(r => r.tipo === tipo).sort((a, b) => b.periodo.localeCompare(a.periodo))

@@ -21,7 +21,7 @@ export function Hoy() {
 
   const parado = diasParado(d.activos, d.inicio, d.dia)
   const guardado = d.aj.volver as { fecha: string; ids: string[]; visto?: boolean } | undefined
-  const volver = esHoy && (guardado?.fecha === d.dia ? !guardado.visto && guardado.ids : parado >= 3 && paraVolver(d.acciones, d.ix, d.fases, d.dia))
+  const volver = esHoy && (guardado?.fecha === d.dia ? !guardado.visto && guardado.ids : parado >= (d.aj.volverTras ?? 3) && paraVolver(d.acciones, d.ix, d.fases, d.dia))
   const { diarios, semana } = useMemo(() => habitosDeHoy(d.acciones, d.ix, d.fases, dia), [d, dia])
   if (volver && volver.length) return <Volver ids={volver} dias={parado} />
 
@@ -54,7 +54,7 @@ export function Hoy() {
       <BIcono n="sig" nombre="Semana siguiente" disabled={sumar(l, 7) > d.dia} onClick={() => setDia(sumar(dia, 7) > d.dia ? d.dia : sumar(dia, 7))} />
     </nav>
 
-    {esHoy && <section className="fase"><div>{d.fase && <><h2>{d.fase.nombre}<small>{empiezaEn > 0 ? `empieza ${relativa(d.fase.inicio)}` : `hasta el ${fCorta(d.fase.fin)}`}</small></h2><p>{d.fase.foco}</p></>}
+    {esHoy && (d.fase || frase || !d.aj.test || d.aj.meta?.texto) && <section className="fase"><div>{!d.fase && d.aj.test && d.aj.meta?.texto && <><small>Mi gran año</small><h2>{d.aj.meta.texto}</h2></>}{d.fase && <><h2>{d.fase.nombre}<small>{empiezaEn > 0 ? `empieza ${relativa(d.fase.inicio)}` : `hasta el ${fCorta(d.fase.fin)}`}</small></h2><p>{d.fase.foco}</p></>}
         {frase && <blockquote>{frase.texto}</blockquote>}</div>
     </section>}
 

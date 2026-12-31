@@ -9,7 +9,8 @@ import { leerFrecuencia } from '../plan'
 type C = { k: string; t: string; c: 'texto' | 'largo' | 'num' | 'fecha' | 'opc' | 'si'; ayuda?: string; req?: boolean; opc?: [string, string][]; si?: (x: any) => boolean }
 const ESTADOS: [Estado, string][] = [['pendiente', 'Automático'], ['activa', 'Activa ya'], ['pausada', 'Pausada'], ['conseguida', 'Conseguida'], ['archivada', 'Archivada']]
 export const REGISTROS: [string, string][] = [['', 'No'], ['entreno', 'Entreno'], ['carrera', 'Carrera'], ['negocio', 'Bloque de negocio'], ['conversacion', 'Conversación de venta'], ['estudio', 'Estudio'], ['ingles', 'Inglés'], ['sueno', 'Sueño'], ['peso', 'Peso'], ['movil', 'Horas de móvil'], ['dinero', 'Ingreso o gasto'], ['diario', 'Diario'], ['revision', 'Revisión semanal']]
-const FUENTES: [string, string][] = [['manual', 'La apunto a mano'], ['clientes', 'Conversaciones con "Cliente pagado"'], ['conversaciones', 'Número de conversaciones'], ['facturacion', 'Ingresos de negocio del mes'], ['colchon', 'Dinero apartado al colchón'], ['negocio', 'Horas de negocio de la semana'], ['ingles', 'Total de horas de inglés'], ['movil', 'Media de móvil en 7 días'], ['sueno', 'Media de sueño en 7 días'], ['peso', 'Último peso'], ['carrera', 'Mejor carrera sin parar']]
+const FUENTES: [string, string][] = [['manual', 'La apunto a mano'], ['clientes', 'Conversaciones con "Cliente pagado"'], ['conversaciones', 'Número de conversaciones'], ['facturacion', 'Ingresos de negocio del mes'], ['colchon', 'Dinero apartado al colchón'], ['negocio', 'Horas de negocio de la semana'], ['ingles', 'Total de horas de inglés'], ['movil', 'Media de móvil en 7 días'], ['sueno', 'Media de sueño en 7 días'], ['peso', 'Último peso'], ['carrera', 'Mejor carrera sin parar'],
+  ['entrenos', 'Días de entreno de la semana'], ['km', 'Kilómetros de la semana'], ['estudio', 'Horas de estudio de la semana'], ['idioma', 'Minutos de idioma de la semana'], ['diario', 'Días de diario de la semana'], ['gastos', 'Gastos del mes']]
 
 function useCampos(tabla: Tabla, grupo?: string): { nombre: string; campos: C[] } {
   const d = useDatos()
@@ -40,7 +41,7 @@ function useCampos(tabla: Tabla, grupo?: string): { nombre: string; campos: C[] 
     case 'tareas': return { nombre: 'tarea', campos: [{ k: 'texto', t: 'Tarea', c: 'largo', req: true }, { k: 'fecha', t: 'Día', c: 'fecha', si: x => !x.semana }, { k: 'semana', t: 'Semana del lunes', c: 'fecha', si: x => !x.fecha }, estadoSimple] }
     case 'listas': return { nombre: 'lista', campos: [{ k: 'nombre', t: 'Nombre', c: 'texto', req: true }, estadoSimple] }
     case 'items': return { nombre: 'elemento', campos: [{ k: 'texto', t: 'Texto', c: 'largo', req: true }] }
-    case 'metricas': return { nombre: 'métrica', campos: [{ k: 'nombre', t: 'Nombre', c: 'texto', req: true }, { k: 'unidad', t: 'Unidad', c: 'texto', ayuda: 'Por ejemplo: h, kg, €' }, { k: 'inicio', t: 'Valor de partida', c: 'num' }, { k: 'meta', t: 'Meta', c: 'num' }, { k: 'menosEsMejor', t: 'Cuanto menos, mejor', c: 'si' }, area, { k: 'fuente', t: 'De dónde sale', c: 'opc', opc: FUENTES }, estadoSimple] }
+    case 'metricas': return { nombre: 'métrica', campos: [{ k: 'nombre', t: 'Nombre', c: 'texto', req: true }, { k: 'unidad', t: 'Unidad', c: 'texto', ayuda: 'Por ejemplo: h, kg, €' }, { k: 'inicio', t: 'Valor de partida', c: 'num', si: x => !x.escala }, { k: 'inicio', t: 'Nivel de partida, del 1 (A1) al 6 (C2)', c: 'num', si: x => !!x.escala }, { k: 'meta', t: 'Meta', c: 'num', si: x => !x.escala }, { k: 'meta', t: 'Meta, del 1 (A1) al 6 (C2)', c: 'num', si: x => !!x.escala }, { k: 'menosEsMejor', t: 'Cuanto menos, mejor', c: 'si' }, area, { k: 'fuente', t: 'De dónde sale', c: 'opc', opc: FUENTES }, estadoSimple] }
     case 'frases': return { nombre: 'frase', campos: [{ k: 'texto', t: 'Frase', c: 'largo', req: true }] }
     default: return grupo === 'horario' ? { nombre: 'hora', campos: [{ k: 'valor', t: 'Hora', c: 'texto', req: true }, { k: 'nombre', t: 'Qué hago', c: 'texto', req: true }] }
       : grupo === 'pausa' ? { nombre: 'idea en pausa', campos: [{ k: 'nombre', t: 'Qué', c: 'largo', req: true }] }
@@ -76,7 +77,7 @@ export function Editor({ tabla, x, cerrar, alBorrar }: Edicion & { cerrar: () =>
       const val = v[c.k] ?? ''
       if (c.c === 'si') return <label key={c.k} className="interruptor"><span>{c.t}</span><input type="checkbox" checked={!!v[c.k]} onChange={e => pon(c.k, e.target.checked)} /></label>
       if (c.k === 'tipo') return <Segmentos key={c.k} nombre="Tipo" valor={val} opciones={c.opc!} poner={y => pon('tipo', y)} />
-      return <Campo key={c.k} t={c.t} ayuda={c.ayuda}>{
+      return <Campo key={c.k + c.t} t={c.t} ayuda={c.ayuda}>{
         c.c === 'largo' ? <textarea rows={2} value={val} onChange={e => pon(c.k, e.target.value)} />
         : c.c === 'num' ? <Numero valor={v[c.k]} poner={n => pon(c.k, n)} />
         : c.c === 'opc' ? <select value={String(val)} onChange={e => pon(c.k, e.target.value)}>{c.opc!.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>

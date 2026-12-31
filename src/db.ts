@@ -23,7 +23,8 @@ export interface Marca { id: string; refId: string; clase: 'accion' | 'tarea' | 
 export type TipoRegistro = 'entreno' | 'carrera' | 'negocio' | 'conversacion' | 'estudio' | 'ingles' | 'dinero' | 'peso' | 'movil' | 'sueno' | 'diario' | 'metrica' | 'revision'
 export interface Registro { id: string; tipo: TipoRegistro; fecha: string; creado: number; metricaId?: string; datos: Record<string, any> }
 export type Fuente = 'manual' | 'clientes' | 'conversaciones' | 'facturacion' | 'colchon' | 'negocio' | 'movil' | 'peso' | 'carrera' | 'ingles' | 'sueno'
-export interface Metrica extends Base { nombre: string; unidad: string; inicio: number | null; meta: number | null; menosEsMejor?: boolean; areaId?: string; fuente: Fuente }
+  | 'entrenos' | 'km' | 'estudio' | 'idioma' | 'diario' | 'gastos'
+export interface Metrica extends Base { nombre: string; unidad: string; inicio: number | null; meta: number | null; menosEsMejor?: boolean; escala?: 'nivel'; areaId?: string; fuente: Fuente }
 export interface Vision extends Base {
   clase: 'imagen' | 'texto'; w?: number; h?: number
   titulo?: string; frase?: string; areaId?: string; plazo?: string

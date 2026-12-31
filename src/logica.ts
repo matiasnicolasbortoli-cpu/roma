@@ -1,3 +1,4 @@
+import { NIVELES } from './areas'
 import type { Accion, Area, Fase, Marca, Metrica, Registro, Revision, Tarea, TipoRegistro } from './db'
 import { dif, finDeMes, hoy, lunes, mes, rango, sumar, deIso, fCorta } from './fechas'
 
@@ -133,6 +134,12 @@ export function valorMetrica(m: Metrica, rs: Registro[], dia: string): number | 
     case 'conversaciones': return base + t('conversacion').length
     case 'facturacion': return dineroDe(rs, 'Ingreso', mes(dia) + '-01', dia, 'Negocio')
     case 'colchon': return base + dineroDe(rs, 'Al colchón', '0', dia) - dineroDe(rs, 'Sacar del colchón', '0', dia)
+    case 'entrenos': return new Set(enRango(rs, 'entreno', lunes(dia), dia).map(r => r.fecha)).size
+    case 'diario': return new Set(enRango(rs, 'diario', lunes(dia), dia).map(r => r.fecha)).size
+    case 'km': return suma(enRango(rs, 'carrera', lunes(dia), dia), 'km')
+    case 'estudio': return horasDe(rs, 'estudio', lunes(dia), dia)
+    case 'idioma': return suma(enRango(rs, 'ingles', lunes(dia), dia), 'min')
+    case 'gastos': return dineroDe(rs, 'Gasto', mes(dia) + '-01', dia)
     case 'negocio': return horasDe(rs, 'negocio', lunes(dia), dia)
     case 'ingles': return base + suma(t('ingles'), 'min') / 60
     case 'movil': return media7('movil')
@@ -142,6 +149,8 @@ export function valorMetrica(m: Metrica, rs: Registro[], dia: string): number | 
     default: return ultimo(rs.filter(r => r.metricaId === m.id && r.fecha <= dia)) ?? null
   }
 }
+/** Un valor tal como se lee: número, o A1 a C2 en los niveles de idioma. */
+export const verValor = (m: Metrica, v: number, dec = 1) => m.escala ? NIVELES[Math.round(v) - 1] ?? '–' : num(v, dec)
 export const progresoMetrica = (m: Metrica, v: number | null) => {
   if (v == null || m.meta == null) return null
   const i = m.inicio ?? 0

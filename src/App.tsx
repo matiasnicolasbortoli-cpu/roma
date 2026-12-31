@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Proveedor, useDatos, useRuta } from './datos'
+import { ir, Proveedor, useDatos, useRuta } from './datos'
 import { poner, type Dato, type Metrica } from './db'
 import { exportarCopia } from './copias'
 import { dif } from './fechas'
@@ -11,6 +11,7 @@ import { Icono } from './ui/Icono'
 import { Hoy } from './pantallas/Hoy'
 import { Plan } from './pantallas/Plan'
 import { Registrar } from './pantallas/Registrar'
+import { Test } from './pantallas/Test'
 import { Vision } from './pantallas/Vision'
 import { Informe } from './pantallas/Informe'
 import { Ajustes, BorrarTodo, Importar } from './pantallas/Ajustes'
@@ -37,18 +38,21 @@ function Marco() {
   useEffect(() => { const f = () => { if (document.hidden) oculta.current = Date.now(); else if (oculta.current && Date.now() - oculta.current > 60_000) setAbierta(false) }
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
   if (d.aj.pin && !abierta) return <Candado pin={d.aj.pin} nombre={nombre} abrir={() => setAbierta(true)} />
-  if (!d.areas.length && !d.aj.inicio) return <Bienvenida nombre={nombre} />
+  if (tab === 'test' && !d.areas.length) return <Test ruta={r.slice(1)} />
+  if (!d.areas.length && !d.aj.inicio) return <Bienvenida nombre={nombre} empezado={!!d.aj.testBorrador} />
   const copiaVieja = dif(d.dia, d.aj.ultimaCopia ?? d.inicio) >= 14 && d.aj.copiaLuego !== d.dia
   return <><main key={tab}>
     {copiaVieja && tab === '' && <section className="tarjeta nota"><p>Hace {dif(d.dia, d.aj.ultimaCopia ?? d.inicio)} días que no guardas una copia de tus datos.</p><div className="fila-botones"><Boton onClick={async () => { await exportarCopia(); await poner('copiaHecha', true) }}>Guardar copia</Boton><Boton v="texto" onClick={() => poner('copiaLuego', d.dia)}>Mañana</Boton></div></section>}
+    {!d.areas.length && (tab === '' || tab === 'plan') && <section className="tarjeta nota"><p>Todavía no tienes un plan. Un test de 3 minutos te propone uno a tu medida.</p><div className="fila-botones"><Boton onClick={() => ir('test/1')}>Hacer el test</Boton></div></section>}
     {tab === 'plan' ? <Plan ruta={r.slice(1)} /> : tab === 'registrar' ? <Registrar /> : tab === 'vision' ? <Vision /> : tab === 'informe' ? <Informe ruta={r.slice(1)} /> : tab === 'ajustes' ? <Ajustes /> : <Hoy key={d.dia} />}</main>
     <nav className="tabs" aria-label="Apartados">{TABS.map(([k, t, i]) => <a key={k} href={'#/' + k} className={k === 'registrar' ? 'central' : undefined} aria-current={tab === k ? 'page' : undefined}><span><Icono n={i} /></span>{t}</a>)}</nav>
     {d.aj.pedirDatos && <DatosQueFaltan />}</>
 }
-function Bienvenida({ nombre }: { nombre: string }) {
+function Bienvenida({ nombre, empezado }: { nombre: string; empezado: boolean }) {
   const instalada = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone
   return <main className="bienvenida"><img src="./coliseo.svg" alt="" width="104" height="83" /><h1>{nombre}</h1><p>Tu plan del año, lo que haces cada día y lo que quieres conseguir, en un solo sitio.</p>
-    {!instalada && <p className="aviso-instalar">Instálala antes de cargar tu plan. En iPhone, los datos de Safari no pasan a la app instalada.</p>}
+    {!instalada && <p className="aviso-instalar">Instálala antes de empezar. En iPhone, los datos de Safari no pasan a la app instalada.</p>}
+    <Boton v="fuerte" onClick={() => ir('test/1')}>{empezado ? 'Seguir con el test' : 'Crear mi plan con un test'}</Boton><small className="bajo-boton">Unos 3 minutos. Podrás cambiarlo todo.</small>
     <Importar principal /><Boton v="texto" onClick={async () => { await poner('ultimaCopia', new Date().toLocaleDateString('sv')); await poner('inicio', new Date().toLocaleDateString('sv')) }}>Empezar con la app vacía</Boton><small>Todo se guarda solo en este dispositivo.</small></main>
 }
 function Candado({ pin, nombre, abrir }: { pin: { sal: string; hash: string }; nombre: string; abrir: () => void }) {

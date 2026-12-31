@@ -14,6 +14,8 @@ Todo se guarda en el dispositivo (IndexedDB). No hay servidor, cuentas ni analí
 - `src/db.ts`: base de datos. Para cambiar el esquema se añade una versión nueva con su migración; nunca se edita una publicada.
 - `src/logica.ts`: cálculos de avance, constancia, vuelta e informes.
 - `src/plan.ts` y `src/copias.ts`: importación del plan y copias de seguridad.
+- `src/areas.ts`, `src/acciones.ts` y `src/test.ts`: test inicial (áreas y métricas, acciones de ejemplo por nota, y cómo se monta el plan). Las pantallas están en `src/pantallas/Test.tsx`.
+- `tests/test-inicial.mjs`: prueba del test inicial con una persona inventada.
 - `tests/`: prueba completa en navegador (`node tests/funciona.mjs`, con `npm run preview` abierto) y capturas.
 
 `privado/` nunca se sube.
